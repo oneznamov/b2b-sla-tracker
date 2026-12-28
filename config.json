@@ -1,0 +1,8 @@
+{
+  "work_start": "09:00",
+  "work_end": "18:00",
+  "holidays": ["2026-05-01"],
+  "sla_hours": {"Critical": 2, "High": 6, "Medium": 18, "Low": 45},
+  "rca_repeat_count": 3,
+  "rca_window_days": 30
+}
