@@ -1,26 +1,26 @@
-# SLA-трекер для B2B-підтримки
+# SLA tracker for B2B support
 
-Сектор: B2B, підтримка систем для оптових постачальників. Клієнти й запити вигадані.
+Sector: B2B, system support for wholesale suppliers. The clients and tickets are fictional.
 
-Скрипт читає список запитів, рахує витрачений робочий час і створює Excel-звіт: дотримання SLA за клієнтами, дедлайн і стан кожного запиту, позначки для аналізу причин (RCA).
+The script reads a list of tickets, calculates the working time spent and creates an Excel report: SLA compliance by client, the deadline and status of each ticket, and flags for root cause analysis (RCA).
 
-## Правила
+## Rules
 
-- Час іде лише в робочі години, без вихідних і свят.
-- Поки команда чекає на відповідь клієнта, відлік зупинено, а дедлайн зсувається.
-- «Під ризиком» – використано від 75% часу.
-- RCA потрібен для кожного критичного інциденту, а також коли той самий компонент у клієнта ламається 3 рази за 30 днів.
+- Time runs only during working hours, excluding weekends and holidays.
+- While the team waits for the client, the clock stops and the deadline moves.
+- "At risk" means at least 75% of the time is used.
+- RCA is needed for every critical incident, and when the same component fails for a client 3 times in 30 days.
 
-| Пріоритет | Строк, робочі години |
+| Priority | Limit, working hours |
 |---|---|
 | Critical | 2 |
 | High | 6 |
 | Medium | 18 |
 | Low | 45 |
 
-Строки, графік, свята й правила RCA змінюються в `config.json`.
+Limits, working hours, holidays and RCA rules are set in `config.json`.
 
-## Запуск
+## Running it
 
 ```bash
 pip install -r requirements.txt
@@ -28,16 +28,16 @@ python -m sla --now 2026-05-04T12:00
 python -m pytest
 ```
 
-Без `--now` відкриті запити оцінюються на поточний момент. Приклад результату: `examples/sla.xlsx`.
+Without `--now`, open tickets are evaluated at the current time. Sample output: `examples/sla.xlsx`.
 
-Запити беруться з `data/tickets.csv`, паузи – з `data/pauses.csv`. Порожній `paused_to` означає, що клієнт ще не відповів.
+Tickets come from `data/tickets.csv` and pauses from `data/pauses.csv`. An empty `paused_to` means the client has not replied yet.
 
-## Чому зроблено саме так
+## Design decisions
 
-- **Робочий час рахується за інтервалами, а не за хвилинами.** Результат точний, а довгі запити не сповільнюють звіт.
-- **Паузи зберігаються окремо.** Видно, хто й коли чекав. Паузи, що накладаються, враховуються один раз.
-- **Рівно на межі – це вчасно.** Порушення починається після завершення строку.
-- **Неправильні дати зупиняють звіт.** Закриття раніше за відкриття дало б нуль годин і фальшиво добрий SLA.
-- **Відкриті запити не входять у відсоток.** Їхній стан видно на аркуші «Запити».
+- **Working time is calculated by intervals, not minute by minute.** The result is exact and long tickets do not slow the report down.
+- **Pauses are stored separately.** It is clear when the team was waiting. Overlapping pauses count once.
+- **Exactly on the limit is on time.** A breach starts after the limit has passed.
+- **Inconsistent dates stop the report.** A ticket closed before it was opened would give zero hours and a falsely good SLA.
+- **Open tickets are not part of the percentage.** Their status is on the "Tickets" sheet.
 
-Обмеження: один графік роботи й один часовий пояс для всієї команди.
+Limitation: one working schedule and one time zone for the whole team.

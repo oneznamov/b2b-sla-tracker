@@ -72,21 +72,21 @@ def evaluate(ticket, limit_hours, cal, now):
     spent = cal.between(ticket.opened, stop) - paused
     deadline = cal.add(ticket.opened, limit + paused)
     if spent > limit:
-        status = "Порушено"
+        status = "Breached"
     elif ticket.resolved:
-        status = "Вчасно"
+        status = "On time"
     elif waiting:
-        status = "Очікує клієнта"
+        status = "Waiting for client"
     elif spent >= limit * 0.75:
-        status = "Під ризиком"
+        status = "At risk"
     else:
-        status = "В роботі"
+        status = "In progress"
     return status, spent, deadline
 
 
 def needs_rca(tickets, repeat_count, window_days):
     """Critical tickets, and components that fail repeatedly at one client."""
-    result = {t.id: "Критичний інцидент" for t in tickets if t.priority == "Critical"}
+    result = {t.id: "Critical incident" for t in tickets if t.priority == "Critical"}
     groups = defaultdict(list)
     for t in tickets:
         groups[t.client, t.component].append(t)
@@ -96,7 +96,7 @@ def needs_rca(tickets, repeat_count, window_days):
             chunk = group[i:i + repeat_count]
             if chunk[-1].opened - chunk[0].opened <= timedelta(days=window_days):
                 for t in chunk:
-                    result.setdefault(t.id, "Повторюється")
+                    result.setdefault(t.id, "Recurring")
     return result
 
 
@@ -105,5 +105,5 @@ def summary(results):
     closed, on_time = Counter(), Counter()
     for ticket, (status, _, _) in results:
         closed[ticket.client] += bool(ticket.resolved)
-        on_time[ticket.client] += status == "Вчасно"
+        on_time[ticket.client] += status == "On time"
     return {c: (n, on_time[c], on_time[c] / n if n else None) for c, n in closed.items()}

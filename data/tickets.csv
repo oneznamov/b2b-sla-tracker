@@ -1,12 +1,12 @@
 ticket_id,client,component,priority,opened,resolved
-REQ-101,Опт-Буд,Імпорт прайсів,High,2026-04-20T10:00,2026-04-20T15:30
-REQ-102,Опт-Буд,Імпорт прайсів,High,2026-04-24T16:00,2026-04-27T12:00
-REQ-103,Опт-Буд,Імпорт прайсів,Medium,2026-04-28T09:30,2026-04-30T17:00
-REQ-104,Техно-Постач,Обмін з ERP,Critical,2026-04-22T17:00,2026-04-23T09:40
-REQ-105,Техно-Постач,Звіт про борги,Low,2026-04-23T11:00,2026-04-29T13:00
-REQ-106,Техно-Постач,Обмін з ERP,Critical,2026-04-29T14:00,2026-04-29T17:10
-REQ-107,Агро-Лінія,Кабінет дилера,Medium,2026-04-27T13:00,2026-04-28T11:00
-REQ-108,Агро-Лінія,Права доступу,Low,2026-04-28T10:00,2026-04-28T10:45
-REQ-109,Агро-Лінія,Кабінет дилера,High,2026-04-30T15:00,
-REQ-110,Опт-Буд,Звіт про борги,Medium,2026-04-30T12:00,
-REQ-111,Техно-Постач,Права доступу,Low,2026-05-04T09:15,
+REQ-101,BuildPro Wholesale,Price list import,High,2026-04-20T10:00,2026-04-20T15:30
+REQ-102,BuildPro Wholesale,Price list import,High,2026-04-24T16:00,2026-04-27T12:00
+REQ-103,BuildPro Wholesale,Price list import,Medium,2026-04-28T09:30,2026-04-30T17:00
+REQ-104,TechSupply,ERP sync,Critical,2026-04-22T17:00,2026-04-23T09:40
+REQ-105,TechSupply,Receivables report,Low,2026-04-23T11:00,2026-04-29T13:00
+REQ-106,TechSupply,ERP sync,Critical,2026-04-29T14:00,2026-04-29T17:10
+REQ-107,AgroLine,Dealer portal,Medium,2026-04-27T13:00,2026-04-28T11:00
+REQ-108,AgroLine,Access rights,Low,2026-04-28T10:00,2026-04-28T10:45
+REQ-109,AgroLine,Dealer portal,High,2026-04-30T15:00,
+REQ-110,BuildPro Wholesale,Receivables report,Medium,2026-04-30T12:00,
+REQ-111,TechSupply,Access rights,Low,2026-05-04T09:15,

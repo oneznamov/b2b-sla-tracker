@@ -35,24 +35,24 @@ def test_deadline_skips_holiday_and_weekend():
 
 def test_exactly_on_limit_is_on_time():
     t = ticket(dt(2026, 4, 29, 9), dt(2026, 4, 29, 15))
-    assert evaluate(t, 6, CAL, dt(2026, 5, 5))[0] == "Вчасно"
+    assert evaluate(t, 6, CAL, dt(2026, 5, 5))[0] == "On time"
     t.resolved += timedelta(minutes=1)
-    assert evaluate(t, 6, CAL, dt(2026, 5, 5))[0] == "Порушено"
+    assert evaluate(t, 6, CAL, dt(2026, 5, 5))[0] == "Breached"
 
 
 def test_pause_moves_deadline_and_overlap_counts_once():
     t = ticket(dt(2026, 4, 29, 9), dt(2026, 4, 29, 17),
                [(dt(2026, 4, 29, 10), dt(2026, 4, 29, 12)), (dt(2026, 4, 29, 11), dt(2026, 4, 29, 13))])
-    assert evaluate(t, 6, CAL, dt(2026, 5, 5)) == ("Вчасно", H(5), dt(2026, 4, 29, 18))
+    assert evaluate(t, 6, CAL, dt(2026, 5, 5)) == ("On time", H(5), dt(2026, 4, 29, 18))
 
 
 def test_open_statuses():
     start = dt(2026, 4, 29, 9)
-    assert evaluate(ticket(start), 4, CAL, dt(2026, 4, 29, 10))[0] == "В роботі"
-    assert evaluate(ticket(start), 4, CAL, dt(2026, 4, 29, 12))[0] == "Під ризиком"
-    assert evaluate(ticket(start), 4, CAL, dt(2026, 4, 29, 14))[0] == "Порушено"
+    assert evaluate(ticket(start), 4, CAL, dt(2026, 4, 29, 10))[0] == "In progress"
+    assert evaluate(ticket(start), 4, CAL, dt(2026, 4, 29, 12))[0] == "At risk"
+    assert evaluate(ticket(start), 4, CAL, dt(2026, 4, 29, 14))[0] == "Breached"
     waiting = ticket(start, pauses=[(dt(2026, 4, 29, 10), None)])
-    assert evaluate(waiting, 4, CAL, dt(2026, 4, 30, 17))[:2] == ("Очікує клієнта", H(1))
+    assert evaluate(waiting, 4, CAL, dt(2026, 4, 30, 17))[:2] == ("Waiting for client", H(1))
 
 
 def test_rca_rules():
@@ -60,7 +60,7 @@ def test_rca_rules():
     repeated = [ticket(dt(2026, 4, d), id=str(d)) for d in days]
     assert set(needs_rca(repeated, 3, 30)) == {"1", "10", "20"}
     assert needs_rca(repeated, 3, 15) == {}
-    assert needs_rca([ticket(dt(2026, 4, 1), priority="Critical")], 3, 30) == {"1": "Критичний інцидент"}
+    assert needs_rca([ticket(dt(2026, 4, 1), priority="Critical")], 3, 30) == {"1": "Critical incident"}
 
 
 def test_summary_ignores_open_tickets():

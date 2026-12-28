@@ -9,13 +9,13 @@ from openpyxl.utils import get_column_letter
 from .tickets import evaluate, load_config, needs_rca, read_tickets, summary
 
 ROOT = Path(__file__).resolve().parent.parent
-COLORS = {"Порушено": "F6C9C4", "Під ризиком": "FBE5B6", "Вчасно": "CFE8D3"}
+COLORS = {"Breached": "F6C9C4", "At risk": "FBE5B6", "On time": "CFE8D3"}
 
-parser = argparse.ArgumentParser(description="Звіт про дотримання SLA")
+parser = argparse.ArgumentParser(description="SLA compliance report")
 parser.add_argument("--tickets", type=Path, default=ROOT / "data" / "tickets.csv")
 parser.add_argument("--pauses", type=Path, default=ROOT / "data" / "pauses.csv")
 parser.add_argument("--config", type=Path, default=ROOT / "config.json")
-parser.add_argument("--now", type=datetime.fromisoformat, default=None, help="РРРР-ММ-ДДTГГ:ХХ")
+parser.add_argument("--now", type=datetime.fromisoformat, default=None, help="YYYY-MM-DDTHH:MM")
 parser.add_argument("--out", type=Path, default=Path("examples/sla.xlsx"))
 args = parser.parse_args()
 
@@ -26,23 +26,23 @@ except (OSError, ValueError) as error:
     parser.error(str(error))
 unknown = {t.priority for t in tickets} - set(config["sla_hours"])
 if unknown:
-    parser.error(f"Невідомі пріоритети: {', '.join(sorted(unknown))}")
+    parser.error(f"Unknown priorities: {', '.join(sorted(unknown))}")
 now = args.now or datetime.now()
 results = [(t, evaluate(t, config["sla_hours"][t.priority], cal, now)) for t in tickets]
 rca = needs_rca(tickets, config["rca_repeat_count"], config["rca_window_days"])
 
 wb = Workbook()
 ws = wb.active
-ws.title = "Підсумок"
-ws.append(["Клієнт", "Закрито", "Вчасно", "Дотримання SLA"])
+ws.title = "Summary"
+ws.append(["Client", "Closed", "On time", "SLA met"])
 for client, (closed, on_time, share) in summary(results).items():
     ws.append([client, closed, on_time, share if share is not None else "–"])
     ws.cell(ws.max_row, 4).number_format = "0%"
-    print(f"{client}: {on_time} з {closed} вчасно")
+    print(f"{client}: {on_time} of {closed} on time")
 
-ws = wb.create_sheet("Запити")
-ws.append(["Запит", "Клієнт", "Компонент", "Пріоритет", "Відкрито", "Дедлайн", "Закрито",
-           "Витрачено, роб. год", "SLA, роб. год", "Стан", "Потрібен RCA"])
+ws = wb.create_sheet("Tickets")
+ws.append(["Ticket", "Client", "Component", "Priority", "Opened", "Deadline", "Closed",
+           "Spent, working h", "SLA, working h", "Status", "RCA needed"])
 for t, (status, spent, deadline) in results:
     ws.append([t.id, t.client, t.component, t.priority, t.opened, deadline, t.resolved,
                round(spent.total_seconds() / 3600, 2), config["sla_hours"][t.priority],
