@@ -34,10 +34,28 @@ def read_tickets(tickets_path, pauses_path):
         for r in csv.DictReader(f):
             pauses[r["ticket_id"]].append((parse(r["paused_from"]), parse(r["paused_to"])))
     with open(tickets_path, newline="", encoding="utf-8-sig") as f:
-        return [Ticket(r["ticket_id"], r["client"], r["component"], r["priority"],
-                       parse(r["opened"]), parse(r["resolved"]), sorted(
-                           pauses[r["ticket_id"]], key=lambda p: p[0]))
-                for r in csv.DictReader(f)]
+        tickets = [Ticket(r["ticket_id"], r["client"], r["component"], r["priority"],
+                          parse(r["opened"]), parse(r["resolved"]), sorted(
+                              pauses.get(r["ticket_id"], []), key=lambda p: p[0] or datetime.min))
+                   for r in csv.DictReader(f)]
+    validate(tickets, pauses)
+    return tickets
+
+
+def validate(tickets, pauses):
+    """Bad dates would silently produce a good SLA, so they stop the report."""
+    counts = Counter(t.id for t in tickets)
+    errors = [f"{i}: duplicate ticket" for i, n in counts.items() if n > 1]
+    errors += [f"{i}: pause for an unknown ticket" for i in pauses if i not in counts]
+    for t in tickets:
+        if t.opened is None:
+            errors.append(f"{t.id}: no opening time")
+        elif t.resolved and t.resolved < t.opened:
+            errors.append(f"{t.id}: resolved before it was opened")
+        if any(a is None or (b and b < a) for a, b in t.pauses):
+            errors.append(f"{t.id}: pause has wrong dates")
+    if errors:
+        raise ValueError("; ".join(errors))
 
 
 def evaluate(ticket, limit_hours, cal, now):

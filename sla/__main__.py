@@ -20,7 +20,10 @@ parser.add_argument("--out", type=Path, default=Path("examples/sla.xlsx"))
 args = parser.parse_args()
 
 config, cal = load_config(args.config)
-tickets = read_tickets(args.tickets, args.pauses)
+try:
+    tickets = read_tickets(args.tickets, args.pauses)
+except (OSError, ValueError) as error:
+    parser.error(str(error))
 unknown = {t.priority for t in tickets} - set(config["sla_hours"])
 if unknown:
     parser.error(f"Невідомі пріоритети: {', '.join(sorted(unknown))}")

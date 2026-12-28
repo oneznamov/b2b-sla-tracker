@@ -1,13 +1,17 @@
-from datetime import datetime as dt, timedelta
+from datetime import datetime as dt
+from datetime import timedelta
 
 import pytest
 
 from sla.calendar import WorkCalendar
-from sla.tickets import Ticket, evaluate, needs_rca, summary
+from sla.tickets import Ticket, evaluate, needs_rca, read_tickets, summary
 
 # 2026-04-30 is a Thursday, 05-01 a holiday, 05-02/03 a weekend.
 CAL = WorkCalendar("09:00", "18:00", ["2026-05-01"])
-H = lambda n: timedelta(hours=n)
+
+
+def H(n):
+    return timedelta(hours=n)
 
 
 def ticket(opened, resolved=None, pauses=(), priority="High", id="1"):
@@ -64,3 +68,17 @@ def test_summary_ignores_open_tickets():
     late = ticket(dt(2026, 4, 29, 9), dt(2026, 4, 30, 17))
     results = [(t, evaluate(t, 6, CAL, dt(2026, 4, 29, 10))) for t in (done, late, ticket(dt(2026, 4, 29, 9)))]
     assert summary(results) == {"C": (2, 1, 0.5)}
+
+
+@pytest.mark.parametrize("ticket_rows, pause_rows, message", [
+    ("1,C,K,High,2026-04-29T10:00,2026-04-29T09:00\n", "", "resolved before"),
+    ("1,C,K,High,2026-04-29T10:00,\n" * 2, "", "duplicate"),
+    ("1,C,K,High,,\n", "", "no opening time"),
+    ("1,C,K,High,2026-04-29T10:00,\n", "2,2026-04-29T10:00,\n", "unknown ticket"),
+    ("1,C,K,High,2026-04-29T10:00,\n", "1,2026-04-29T12:00,2026-04-29T11:00\n", "wrong dates"),
+])
+def test_bad_input_stops_the_report(tmp_path, ticket_rows, pause_rows, message):
+    (tmp_path / "t.csv").write_text("ticket_id,client,component,priority,opened,resolved\n" + ticket_rows)
+    (tmp_path / "p.csv").write_text("ticket_id,paused_from,paused_to\n" + pause_rows)
+    with pytest.raises(ValueError, match=message):
+        read_tickets(tmp_path / "t.csv", tmp_path / "p.csv")
