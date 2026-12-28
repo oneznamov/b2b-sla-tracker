@@ -4,7 +4,7 @@ from datetime import timedelta
 import pytest
 
 from sla.calendar import WorkCalendar
-from sla.tickets import Ticket, evaluate, needs_rca, read_tickets, summary
+from sla.tickets import Ticket, as_of, evaluate, needs_rca, read_tickets, summary
 
 # 2026-04-30 is a Thursday, 05-01 a holiday, 05-02/03 a weekend.
 CAL = WorkCalendar("09:00", "18:00", ["2026-05-01"])
@@ -60,6 +60,8 @@ def test_rca_rules():
     repeated = [ticket(dt(2026, 4, d), id=str(d)) for d in days]
     assert set(needs_rca(repeated, 3, 30)) == {"1", "10", "20"}
     assert needs_rca(repeated, 3, 15) == {}
+    minor = [ticket(dt(2026, 4, d), id=str(d), priority="Low") for d in days]
+    assert needs_rca(minor, 3, 30) == {}
     assert needs_rca([ticket(dt(2026, 4, 1), priority="Critical")], 3, 30) == {"1": "Critical incident"}
 
 
@@ -82,3 +84,13 @@ def test_bad_input_stops_the_report(tmp_path, ticket_rows, pause_rows, message):
     (tmp_path / "p.csv").write_text("ticket_id,paused_from,paused_to\n" + pause_rows)
     with pytest.raises(ValueError, match=message):
         read_tickets(tmp_path / "t.csv", tmp_path / "p.csv")
+
+
+def test_as_of_hides_what_happened_later():
+    now = dt(2026, 4, 29, 12)
+    pause = (dt(2026, 4, 29, 11), dt(2026, 4, 29, 13))
+    known = as_of([ticket(dt(2026, 4, 29, 9), dt(2026, 4, 29, 15), [pause]), ticket(dt(2026, 4, 29, 14))], now)
+    assert len(known) == 1
+    assert known[0].resolved is None
+    assert known[0].pauses == [(dt(2026, 4, 29, 11), None)]
+    assert evaluate(known[0], 6, CAL, now)[:2] == ("Waiting for client", H(2))

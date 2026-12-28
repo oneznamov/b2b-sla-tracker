@@ -1,7 +1,7 @@
 import csv
 import json
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import Optional
 
@@ -84,12 +84,24 @@ def evaluate(ticket, limit_hours, cal, now):
     return status, spent, deadline
 
 
+def as_of(tickets, now):
+    """The tickets as they were known at the given moment."""
+    result = []
+    for t in tickets:
+        if t.opened <= now:
+            resolved = t.resolved if t.resolved and t.resolved <= now else None
+            pauses = [(a, b if b and b <= now else None) for a, b in t.pauses if a <= now]
+            result.append(replace(t, resolved=resolved, pauses=pauses))
+    return result
+
+
 def needs_rca(tickets, repeat_count, window_days):
-    """Critical tickets, and components that fail repeatedly at one client."""
+    """Critical tickets, and components with repeated serious incidents at one client."""
     result = {t.id: "Critical incident" for t in tickets if t.priority == "Critical"}
     groups = defaultdict(list)
     for t in tickets:
-        groups[t.client, t.component].append(t)
+        if t.priority in ("Critical", "High"):
+            groups[t.client, t.component].append(t)
     for group in groups.values():
         group.sort(key=lambda t: t.opened)
         for i in range(len(group) - repeat_count + 1):

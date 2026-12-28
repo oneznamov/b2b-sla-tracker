@@ -6,7 +6,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill
 from openpyxl.utils import get_column_letter
 
-from .tickets import evaluate, load_config, needs_rca, read_tickets, summary
+from .tickets import as_of, evaluate, load_config, needs_rca, read_tickets, summary
 
 ROOT = Path(__file__).resolve().parent.parent
 COLORS = {"Breached": "F6C9C4", "At risk": "FBE5B6", "On time": "CFE8D3"}
@@ -28,6 +28,7 @@ unknown = {t.priority for t in tickets} - set(config["sla_hours"])
 if unknown:
     parser.error(f"Unknown priorities: {', '.join(sorted(unknown))}")
 now = args.now or datetime.now()
+tickets = as_of(tickets, now)
 results = [(t, evaluate(t, config["sla_hours"][t.priority], cal, now)) for t in tickets]
 rca = needs_rca(tickets, config["rca_repeat_count"], config["rca_window_days"])
 
